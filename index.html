@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Resume Builder</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #2563eb;
+            --dark: #1e293b;
+            --bg: #f3f4f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            margin: 0;
+            color: var(--dark);
+        }
+
+        /* Header & Navigation */
+        header {
+            background: #fff;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ddd;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .controls { display: flex; gap: 15px; }
+
+        select, .primary-btn {
+            padding: 10px 15px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .primary-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            transition: background 0.3s;
+        }
+
+        .primary-btn:hover { background: #1d4ed8; }
+
+        /* Main Layout */
+        .container {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            height: calc(100vh - 100px);
+        }
+
+        /* Editor Section */
+        .editor {
+            flex: 1;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h3 { border-left: 4px solid var(--primary); padding-left: 10px; margin-top: 25px; }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        textarea { height: 80px; resize: vertical; }
+
+        /* Preview Section */
+        .preview-area {
+            flex: 1.5;
+            display: flex;
+            justify-content: center;
+            overflow: auto;
+            background: #cbd5e1;
+            border-radius: 12px;
+            padding: 40px 0;
+        }
+
+        #resumePreview {
+            width: 210mm;
+            min-height: 297mm;
+            background: #fff;
+            padding: 40px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            transform: scale(0.7);
+            transform-origin: top center;
+        }
+
+        /* --- Template Styles --- */
+        
+        /* 1. Modern Template */
+        .modern { border-top: 15px solid var(--primary); }
+        .modern h1 { font-size: 2.5rem; margin-bottom: 0; color: var(--primary); }
+        .modern .resume-header { margin-bottom: 30px; }
+        .modern .section h4 { text-transform: uppercase; color: var(--primary); border-bottom: 1px solid #eee; }
+
+        /* 2. Minimalist Template */
+        .minimalist { font-family: 'Georgia', serif; color: #333; }
+        .minimalist .resume-header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 20px; padding-bottom: 10px; }
+        .minimalist .section h4 { font-style: italic; border-left: 2px solid #333; padding-left: 10px; }
+
+        /* Skills Tags */
+        .skills-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .skills-list span {
+            background: #e2e8f0;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container { flex-direction: column; height: auto; }
+            .preview-area { overflow: visible; }
+            #resumePreview { transform: scale(0.9); width: 90%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo"><strong>Resume</strong>Architect</div>
+        <div class="controls">
+            <select id="templateSelect">
+                <option value="modern">Modern Design</option>
+                <option value="minimalist">Minimalist Classic</option>
+            </select>
+            <button id="downloadBtn" class="primary-btn">Export PDF</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="editor">
+            <h3>Personal Information</h3>
+            <input type="text" id="inputName" placeholder="Full Name" data-target="prevName">
+            <input type="text" id="inputRole" placeholder="Current Role (e.g., Full Stack Developer)" data-target="prevRole">
+            <input type="email" id="inputEmail" placeholder="Email Address" data-target="prevEmail">
+            
+            <h3>Professional Experience</h3>
+            <textarea id="inputExp" placeholder="Senior Developer @ Google (2020-Present)&#10;- Led a team of 5..." data-target="prevExp"></textarea>
+
+            <h3>Education</h3>
+            <textarea id="inputEdu" placeholder="B.S. Computer Science, Stanford University (2018)" data-target="prevEdu"></textarea>
+
+            <h3>Core Skills</h3>
+            <input type="text" id="inputSkills" placeholder="React, Node.js, AWS, Figma (Separate with commas)" data-target="prevSkills">
+        </section>
+
+        <section class="preview-area">
+            <div id="resumePreview" class="modern">
+                <div class="resume-header">
+                    <h1 id="prevName">Alex Carter</h1>
+                    <p id="prevRole" style="font-size: 1.2rem; color: #64748b;">Product Designer</p>
+                    <p id="prevEmail">alex.carter@example.com</p>
+                </div>
+
+                <div class="resume-body">
+                    <div class="section">
+                        <h4>Professional Experience</h4>
+                        <p id="prevExp" style="white-space: pre-line;">Your career history will appear here as you type in the editor.</p>
+                    </div>
+                    
+                    <div class="section" style="margin-top: 20px;">
+                        <h4>Education</h4>
+                        <p id="prevEdu">Your academic background.</p>
+                    </div>
+
+                    <div class="section" style="margin-top: 20px;">
+                        <h4>Technical Skills</h4>
+                        <div id="prevSkills" class="skills-list">
+                            <span>HTML</span><span>CSS</span><span>JavaScript</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = document.querySelectorAll('input, textarea');
+            const templateSelect = document.getElementById('templateSelect');
+            const preview = document.getElementById('resumePreview');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            // --- 1. Real-time Preview Engine ---
+            inputs.forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const targetId = e.target.getAttribute('data-target');
+                    const targetElem = document.getElementById(targetId);
+                    const value = e.target.value;
+
+                    if (targetId === 'prevSkills') {
+                        // Split by comma and filter out empty strings
+                        const skills = value.split(',').filter(s => s.trim() !== "");
+                        targetElem.innerHTML = skills.map(s => `<span>${s.trim()}</span>`).join('');
+                    } else {
+                        targetElem.innerText = value || "Click to edit";
+                    }
+                    
+                    // Save to LocalStorage for persistence
+                    localStorage.setItem(e.target.id, value);
+                });
+            });
+
+            // --- 2. Dynamic Template Switcher ---
+            templateSelect.addEventListener('change', (e) => {
+                preview.className = e.target.value;
+            });
+
+            // --- 3. PDF Export Logic ---
+            downloadBtn.addEventListener('click', () => {
+                const element = document.getElementById('resumePreview');
+                
+                // Temporarily adjust scale to 1 for clear rendering
+                const originalTransform = element.style.transform;
+                element.style.transform = "scale(1)";
+                
+                const opt = {
+                    margin: 5,
+                    filename: 'Resume.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+                html2pdf().set(opt).from(element).save().then(() => {
+                    // Restore original scale for the web UI
+                    element.style.transform = originalTransform;
+                });
+            });
+
+            // --- 4. Initialization (Load Saved Data) ---
+            inputs.forEach(input => {
+                const savedValue = localStorage.getItem(input.id);
+                if (savedValue) {
+                    input.value = savedValue;
+                    // Manually trigger the input event to update preview
+                    input.dispatchEvent(new Event('input'));
+                }
+            });
+        });
+    </script>
+</body>
+</html>
